@@ -34,10 +34,11 @@ ThemeData buildDarkTheme() {
 /// Shared component styling for both brightness values.
 ThemeData _buildBaseTheme(ColorScheme colorScheme, AppColors appColors) {
   final isLight = colorScheme.brightness == Brightness.light;
-  final baseTextTheme = (isLight
-          ? ThemeData(brightness: Brightness.light)
-          : ThemeData(brightness: Brightness.dark))
-      .textTheme;
+  final baseTextTheme =
+      (isLight
+              ? ThemeData(brightness: Brightness.light)
+              : ThemeData(brightness: Brightness.dark))
+          .textTheme;
   final textTheme = buildAppTextTheme(baseTextTheme);
 
   return ThemeData(
@@ -51,7 +52,9 @@ ThemeData _buildBaseTheme(ColorScheme colorScheme, AppColors appColors) {
       elevation: 0,
       scrolledUnderElevation: 1,
       centerTitle: false,
-      titleTextStyle: textTheme.titleLarge?.copyWith(color: colorScheme.onSurface),
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        color: colorScheme.onSurface,
+      ),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -61,8 +64,15 @@ ThemeData _buildBaseTheme(ColorScheme colorScheme, AppColors appColors) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.surfaceContainerHigh,
-      hintStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+      // Light mode matches the summary-card shade so the search field belongs
+      // to the same surface family as the cards above it; dark mode keeps the
+      // higher-contrast fill.
+      fillColor: isLight
+          ? colorScheme.surfaceContainerLow
+          : colorScheme.surfaceContainerHigh,
+      hintStyle: textTheme.bodyMedium?.copyWith(
+        color: colorScheme.onSurfaceVariant,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -72,7 +82,9 @@ ThemeData _buildBaseTheme(ColorScheme colorScheme, AppColors appColors) {
     chipTheme: ChipThemeData(
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      labelStyle: textTheme.labelLarge?.copyWith(color: colorScheme.onSurfaceVariant),
+      labelStyle: textTheme.labelLarge?.copyWith(
+        color: colorScheme.onSurfaceVariant,
+      ),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: colorScheme.surfaceContainerHigh,
@@ -94,7 +106,10 @@ ThemeData _buildBaseTheme(ColorScheme colorScheme, AppColors appColors) {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
-    dividerTheme: DividerThemeData(color: colorScheme.outlineVariant, thickness: 1),
+    dividerTheme: DividerThemeData(
+      color: colorScheme.outlineVariant,
+      thickness: 1,
+    ),
     extensions: [appColors],
   );
 }

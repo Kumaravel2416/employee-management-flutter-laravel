@@ -5,8 +5,11 @@ import '../models/employee_filter.dart';
 
 /// Status filter chips: All, Highlighted, Active, Inactive (SPEC.md FR-5).
 ///
-/// A Wrap of Material 3 choice chips bound to the filter cubit. Input: the
-/// selected [EmployeeFilter]; output: new selections through [onSelected].
+/// A single, horizontally scrollable row of Material 3 choice chips bound to
+/// the filter cubit: every option stays on one line and narrow phones scroll
+/// sideways to reach "Inactive" instead of wrapping it onto a second row.
+/// Input: the selected [EmployeeFilter]; output: new selections through
+/// [onSelected].
 ///
 /// Called by the employee list screen.
 class EmployeeFilterChips extends StatelessWidget {
@@ -25,20 +28,25 @@ class EmployeeFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      children: [
-        for (final filter in EmployeeFilter.values)
-          ChoiceChip(
-            label: Text(filter.label),
-            selected: selected == filter,
-            onSelected: (isSelected) {
-              if (isSelected) {
-                onSelected(filter);
-              }
-            },
-          ),
-      ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final filter in EmployeeFilter.values) ...[
+            if (filter != EmployeeFilter.all)
+              const SizedBox(width: AppSpacing.sm),
+            ChoiceChip(
+              label: Text(filter.label),
+              selected: selected == filter,
+              onSelected: (isSelected) {
+                if (isSelected) {
+                  onSelected(filter);
+                }
+              },
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

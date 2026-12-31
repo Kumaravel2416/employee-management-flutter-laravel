@@ -44,7 +44,8 @@ class EmployeeListScreen extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => getIt<EmployeeBloc>()..add(const EmployeeLoadRequested()),
+          create: (_) =>
+              getIt<EmployeeBloc>()..add(const EmployeeLoadRequested()),
         ),
         BlocProvider(create: (_) => getIt<EmployeeFilterCubit>()),
       ],
@@ -70,8 +71,12 @@ class EmployeeListScaffold extends StatelessWidget {
 
               return IconButton(
                 key: themeToggleButtonKey,
-                icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-                tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+                icon: Icon(
+                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                ),
+                tooltip: isDark
+                    ? 'Switch to light theme'
+                    : 'Switch to dark theme',
                 onPressed: () => context.read<ThemeCubit>().toggleTheme(),
               );
             },
@@ -83,15 +88,19 @@ class EmployeeListScaffold extends StatelessWidget {
           return switch (employeeState) {
             EmployeeInitial() || EmployeeLoading() => const _LoadingBody(),
             EmployeeEmpty() => buildEmptyEmployeesState(
-              onRetry: () =>
-                  context.read<EmployeeBloc>().add(const EmployeeRetryRequested()),
+              onRetry: () => context.read<EmployeeBloc>().add(
+                const EmployeeRetryRequested(),
+              ),
             ),
             EmployeeError(:final message) => AppErrorView(
               message: message,
-              onRetry: () =>
-                  context.read<EmployeeBloc>().add(const EmployeeRetryRequested()),
+              onRetry: () => context.read<EmployeeBloc>().add(
+                const EmployeeRetryRequested(),
+              ),
             ),
-            EmployeeLoaded(:final employees) => _LoadedBody(employees: employees),
+            EmployeeLoaded(:final employees) => _LoadedBody(
+              employees: employees,
+            ),
           };
         },
       ),
@@ -171,6 +180,9 @@ class _LoadedBodyState extends State<_LoadedBody> {
         final edgePadding = windowWidth < Breakpoints.mediumMin
             ? EmployeeGridLayout.compactHorizontalPadding
             : EmployeeGridLayout.wideHorizontalPadding;
+        // Tablets and desktops have room to seat the search field and the
+        // status chips on one line; phones stack them into two.
+        final isWide = windowWidth >= Breakpoints.mediumMin;
 
         return _CenteredContent(
           width: windowWidth,
@@ -179,56 +191,78 @@ class _LoadedBodyState extends State<_LoadedBody> {
               final visibleEmployees = filterState.applyTo(widget.employees);
               final summary = EmployeeSummary.fromEmployees(widget.employees);
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      edgePadding,
-                      AppSpacing.md,
-                      edgePadding,
-                      AppSpacing.xs,
-                    ),
-                    child: EmployeeSummarySection(summary: summary),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: edgePadding),
-                    child: EmployeeSearchBar(
-                      query: filterState.searchQuery,
-                      onChanged: (query) =>
-                          context.read<EmployeeFilterCubit>().setSearchQuery(query),
-                      controller: _searchController,
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      edgePadding,
-                      AppSpacing.sm,
-                      edgePadding,
-                      AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: EmployeeFilterChips(
-                            selected: filterState.filter,
-                            onSelected: (filter) => context
-                                .read<EmployeeFilterCubit>()
-                                .setFilter(filter),
-                          ),
+              // Everything below the static app bar scrolls as one surface:
+              // summary, search, chips and grid share a single scroll view,
+              // so pull-to-refresh works from any position.
+              return RefreshIndicator(
+                onRefresh: () => _handleRefresh(context),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          edgePadding,
+                          AppSpacing.md,
+                          edgePadding,
+                          0,
                         ),
-                        EmployeeSortMenu(
-                          selected: filterState.sortOption,
-                          onSelected: (option) => context
-                              .read<EmployeeFilterCubit>()
-                              .setSortOption(option),
+                        child: EmployeeSummarySection(summary: summary),
+                      ),
+                      if (isWide)
+                        Padding(
+                          // Equal space above and below the search field.
+                          padding: EdgeInsets.fromLTRB(
+                            edgePadding,
+                            AppSpacing.md,
+                            edgePadding,
+                            AppSpacing.md,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: _buildSearchField(filterState),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                flex: 6,
+                                child: _buildFilterRow(filterState),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Padding(
+                          // Equal space above and below the search field.
+                          padding: EdgeInsets.fromLTRB(
+                            edgePadding,
+                            AppSpacing.md,
+                            edgePadding,
+                            AppSpacing.md,
+                          ),
+                          child: _buildSearchField(filterState),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            edgePadding,
+                            0,
+                            edgePadding,
+                            AppSpacing.sm,
+                          ),
+                          child: _buildFilterRow(filterState),
                         ),
                       ],
-                    ),
+                      _buildListContent(
+                        context,
+                        visibleEmployees,
+                        windowWidth,
+                        edgePadding,
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: _buildListContent(context, visibleEmployees, windowWidth),
-                  ),
-                ],
+                ),
               );
             },
           ),
@@ -237,57 +271,97 @@ class _LoadedBodyState extends State<_LoadedBody> {
     );
   }
 
-  /// Grid with pull-to-refresh, or the matching empty state.
+  /// Search field bound to the filter cubit (kept in sync with the query).
+  Widget _buildSearchField(EmployeeFilterState filterState) {
+    return EmployeeSearchBar(
+      query: filterState.searchQuery,
+      onChanged: (query) =>
+          context.read<EmployeeFilterCubit>().setSearchQuery(query),
+      controller: _searchController,
+    );
+  }
+
+  /// One scrollable chips row with the sort menu pinned to its right end.
+  Widget _buildFilterRow(EmployeeFilterState filterState) {
+    return Row(
+      children: [
+        Expanded(
+          child: EmployeeFilterChips(
+            selected: filterState.filter,
+            onSelected: (filter) =>
+                context.read<EmployeeFilterCubit>().setFilter(filter),
+          ),
+        ),
+        EmployeeSortMenu(
+          selected: filterState.sortOption,
+          onSelected: (option) =>
+              context.read<EmployeeFilterCubit>().setSortOption(option),
+        ),
+      ],
+    );
+  }
+
+  /// Grid (part of the page scroll) or the matching empty state.
   Widget _buildListContent(
     BuildContext context,
     List<Employee> visibleEmployees,
     double windowWidth,
+    double edgePadding,
   ) {
     if (visibleEmployees.isEmpty) {
-      return buildEmptySearchState(
-        onClearFilters: () {
-          _searchController.clear();
-          context.read<EmployeeFilterCubit>().resetFilters();
-        },
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          edgePadding,
+          AppSpacing.lg,
+          edgePadding,
+          AppSpacing.md,
+        ),
+        child: buildEmptySearchState(
+          onClearFilters: () {
+            _searchController.clear();
+            context.read<EmployeeFilterCubit>().resetFilters();
+          },
+        ),
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () => _handleRefresh(context),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final layout = EmployeeGridLayout.resolve(
-            availableWidth: constraints.maxWidth,
-            windowWidth: windowWidth,
-            textScaler: MediaQuery.textScalerOf(context),
-          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = EmployeeGridLayout.resolve(
+          availableWidth: constraints.maxWidth,
+          windowWidth: windowWidth,
+          textScaler: MediaQuery.textScalerOf(context),
+        );
 
-          return GridView.builder(
-            key: employeeGridKey,
-            padding: EdgeInsets.fromLTRB(
-              layout.horizontalPadding,
-              0,
-              layout.horizontalPadding,
-              AppSpacing.md,
-            ),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: layout.columns,
-              crossAxisSpacing: EmployeeGridLayout.crossAxisSpacing,
-              mainAxisSpacing: EmployeeGridLayout.mainAxisSpacing,
-              childAspectRatio: layout.childAspectRatio,
-            ),
-            itemCount: visibleEmployees.length,
-            itemBuilder: (context, index) {
-              final employee = visibleEmployees[index];
+        return GridView.builder(
+          key: employeeGridKey,
+          // The outer SingleChildScrollView owns scrolling so the whole page
+          // moves together; the grid just lays out every card.
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            layout.horizontalPadding,
+            0,
+            layout.horizontalPadding,
+            AppSpacing.md,
+          ),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: layout.columns,
+            crossAxisSpacing: EmployeeGridLayout.crossAxisSpacing,
+            mainAxisSpacing: EmployeeGridLayout.mainAxisSpacing,
+            childAspectRatio: layout.childAspectRatio,
+          ),
+          itemCount: visibleEmployees.length,
+          itemBuilder: (context, index) {
+            final employee = visibleEmployees[index];
 
-              return EmployeeCard(
-                employee: employee,
-                onTap: () => showEmployeeDetails(context, employee),
-              );
-            },
-          );
-        },
-      ),
+            return EmployeeCard(
+              employee: employee,
+              onTap: () => showEmployeeDetails(context, employee),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -306,7 +380,9 @@ class _LoadedBodyState extends State<_LoadedBody> {
     return bloc.stream
         .firstWhere(
           (state) =>
-              state is EmployeeLoaded || state is EmployeeEmpty || state is EmployeeError,
+              state is EmployeeLoaded ||
+              state is EmployeeEmpty ||
+              state is EmployeeError,
         )
         .timeout(refreshCompletionFallback, onTimeout: () => bloc.state);
   }
@@ -330,7 +406,9 @@ class _CenteredContent extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Breakpoints.maxContentWidth),
+        constraints: const BoxConstraints(
+          maxWidth: Breakpoints.maxContentWidth,
+        ),
         child: child,
       ),
     );
