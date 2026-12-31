@@ -272,7 +272,7 @@ No visual overflow at 320 px logical width or with 1.5× text scale.
 | FR-4/5/6 / AC-12 | `mobile/test/features/employees/cubit/employee_filter_cubit_test.dart` |
 | FR-7 / AC-11 | `mobile/test/features/employees/bloc/employee_bloc_test.dart` (refresh), widget tests |
 | FR-8 / AC-11 | `employee_bloc_test.dart` (error → retry), screen widget tests |
-| FR-9 / AC-14 | `mobile/test/features/employees/widgets/employee_details_test.dart` |
+| FR-9 / AC-14 | `mobile/test/features/employees/views/employee_list_layout_test.dart` (detail surface group) |
 | FR-10 | `mobile/test/core/theme/cubit/theme_cubit_test.dart` |
 | AC-3/4/5/6 | `backend/tests/Unit/EmployeeServiceTest.php` |
 | AC-8/9/10 | `backend/tests/Feature/EmployeeApiTest.php` |
