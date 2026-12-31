@@ -28,6 +28,7 @@ mobile/.flutter-plugins-dependencies
 mobile/.packages
 mobile/.pub-cache/
 mobile/.pub/
+mobile/android/.kotlin/
 mobile/build/
 mobile/coverage/
 mobile/lib/generated_plugin_registrant.dart

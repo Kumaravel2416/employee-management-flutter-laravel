@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds may call the Laravel API over plain HTTP (10.0.2.2 /
+         LAN IP). The main manifest keeps cleartext off, so release builds
+         are HTTPS-only - mirroring the guard in lib/core/network/api_client.dart. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
